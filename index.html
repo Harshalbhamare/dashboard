@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Harshal's Dashboard</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+body{background:#f5f5f0;color:#1a1a1a;padding:12px;min-height:100vh}
+.tabs{display:flex;gap:2px;margin-bottom:14px;background:#e8e6e0;padding:3px;border-radius:10px;border:0.5px solid #d0cec8}
+.tab{flex:1;padding:7px 6px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;border:none;background:transparent;color:#666;transition:all .15s;text-align:center}
+.tab.active{background:#fff;color:#1a1a1a;border:0.5px solid #d0cec8}
+.panel{display:none}.panel.active{display:block}
+.ai-bar{display:flex;gap:8px;margin-bottom:10px;padding:10px 12px;background:#fff;border-radius:10px;border:0.5px solid #d0cec8}
+.ai-bar input{flex:1;font-size:13px;padding:8px 12px;border-radius:8px;border:0.5px solid #d0cec8;background:#f9f9f7;color:#1a1a1a;outline:none}
+.ai-bar input:focus{border-color:#7F77DD}
+.ai-bar button{padding:8px 16px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;border:none;background:#1a1a1a;color:#fff;white-space:nowrap;flex-shrink:0}
+.ai-bar button:disabled{opacity:.5;cursor:not-allowed}
+.ai-reply{font-size:12px;color:#444;padding:8px 12px;background:#EEEDFE;border-radius:7px;margin-bottom:10px;border-left:3px solid #7F77DD;display:none;line-height:1.6}
+.ai-reply.show{display:block}
+.hints{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px}
+.hint{font-size:11px;padding:4px 10px;border-radius:12px;background:#fff;border:0.5px solid #d0cec8;color:#666;cursor:pointer}
+.hint:hover{background:#f0efe9}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.stat{background:#fff;border-radius:10px;padding:12px;border:0.5px solid #e0ded8}
+.stat-val{font-size:20px;font-weight:500;color:#1a1a1a;line-height:1}
+.stat-lbl{font-size:11px;color:#999;margin-top:4px}
+.section-hd{font-size:11px;font-weight:500;color:#999;text-transform:uppercase;letter-spacing:.06em;margin:12px 0 8px}
+.add-row{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.add-row input,.add-row select{font-size:12px;padding:7px 10px;border-radius:8px;border:0.5px solid #d0cec8;background:#fff;color:#1a1a1a;min-width:0;outline:none}
+.add-row input{flex:1}.add-row select{flex-shrink:0}
+.add-row button{padding:7px 12px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;border:0.5px solid #d0cec8;background:#fff;color:#1a1a1a;white-space:nowrap;flex-shrink:0}
+.add-row button:hover{background:#f0efe9}
+.filters{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.filters select{font-size:11px;padding:5px 8px;border-radius:7px;border:0.5px solid #d0cec8;background:#f0efe9;color:#666;cursor:pointer}
+.task-item{display:flex;align-items:flex-start;gap:8px;padding:9px 10px;border-radius:8px;margin-bottom:4px;background:#fff;border:0.5px solid #e0ded8;transition:border-color .15s}
+.task-item:hover{border-color:#b0aea8}
+.task-item.editing{border-color:#7F77DD}
+.chk{width:15px;height:15px;border-radius:4px;border:1.5px solid #ccc;cursor:pointer;flex-shrink:0;margin-top:2px;appearance:none;-webkit-appearance:none;background:#fff}
+.chk:checked{background:#1a1a1a;border-color:#1a1a1a}
+.task-body{flex:1;min-width:0}
+.task-text{font-size:13px;color:#1a1a1a;line-height:1.4}
+.task-text.done{text-decoration:line-through;color:#aaa}
+.task-note{font-size:11px;color:#999;margin-top:3px}
+.task-meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.badge{display:inline-block;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:500}
+.b-todo{background:#E6F1FB;color:#0C447C}.b-inprog{background:#FAEEDA;color:#633806}.b-done{background:#EAF3DE;color:#27500A}
+.b-high{background:#FCEBEB;color:#791F1F}.b-med{background:#FAEEDA;color:#633806}.b-low{background:#F1EFE8;color:#5F5E5A}
+.b-cat{background:#f0efe9;color:#666;border:0.5px solid #e0ded8}.b-career{background:#E1F5EE;color:#085041}
+.task-actions{display:flex;gap:4px;align-items:center;flex-shrink:0}
+.del-btn{font-size:12px;color:#aaa;cursor:pointer;border:none;background:none;padding:2px 5px;border-radius:4px}
+.del-btn:hover{color:#A32D2D;background:#FCEBEB}
+.edit-panel{margin-top:8px;padding-top:8px;border-top:0.5px solid #e0ded8;display:none}
+.edit-panel.open{display:block}
+.edit-panel input,.edit-panel select,.edit-panel textarea{width:100%;font-size:12px;padding:6px 8px;border-radius:6px;border:0.5px solid #d0cec8;background:#fff;color:#1a1a1a;margin-bottom:5px;outline:none}
+.edit-panel textarea{resize:vertical;min-height:48px}
+.edit-actions{display:flex;gap:6px;justify-content:flex-end}
+.edit-actions button{padding:5px 12px;border-radius:6px;font-size:12px;cursor:pointer;border:0.5px solid #d0cec8;background:#f0efe9;color:#1a1a1a}
+.edit-actions button.save{background:#1a1a1a;color:#fff;border-color:transparent}
+.empty{text-align:center;padding:20px;color:#aaa;font-size:13px;border:0.5px dashed #d0cec8;border-radius:10px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;margin-bottom:8px;border:0.5px solid #e0ded8}
+.day-card{background:#fff;border-radius:10px;padding:12px 14px;margin-bottom:6px;border:0.5px solid #e0ded8}
+.day-name{font-size:13px;font-weight:500;color:#1a1a1a;margin-bottom:8px}
+.sched-blocks{display:flex;flex-wrap:wrap;gap:5px;min-height:28px}
+.sblock{padding:5px 9px;border-radius:6px;font-size:12px;font-weight:500;cursor:grab;display:flex;flex-direction:column;gap:1px;user-select:none}
+.sblock:active{opacity:.7;cursor:grabbing}
+.sblock .bt{font-size:10px;font-weight:400;opacity:.7}
+.sblock .bx{font-size:10px;cursor:pointer;opacity:.4;margin-left:2px}.sblock .bx:hover{opacity:1}
+.bl-greggs{background:#FAEEDA;color:#633806}.bl-tkmaxx{background:#E6F1FB;color:#0C447C}
+.bl-gf{background:#FBEAF0;color:#72243E}.bl-date{background:#E1F5EE;color:#085041}
+.bl-task{background:#EEEDFE;color:#3C3489}.bl-free{background:#F1EFE8;color:#5F5E5A}
+.bl-suggest{background:#F1EFE8;color:#5F5E5A;border:0.5px dashed #B4B2A9}
+.drop-zone.drag-over{background:#E6F1FB;border:1.5px dashed #378ADD;border-radius:6px}
+.legend{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px;padding-bottom:10px;border-bottom:0.5px solid #e0ded8}
+.leg{display:flex;align-items:center;gap:4px;font-size:11px;color:#666}
+.ld{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+.bud-cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.bud-cat-card{background:#fff;border-radius:10px;padding:12px;border:0.5px solid #e0ded8}
+.bud-cat-name{font-size:12px;color:#666;margin-bottom:4px}
+.bud-cat-amt{font-size:18px;font-weight:500;color:#1a1a1a}
+.bud-cat-bar{height:4px;border-radius:2px;background:#e0ded8;margin-top:6px;overflow:hidden}
+.bud-cat-fill{height:100%;border-radius:2px}
+.sav-card{background:#fff;border-radius:10px;padding:14px;border:0.5px solid #e0ded8;margin-bottom:14px}
+.sav-label{font-size:12px;color:#666;margin-bottom:6px}
+.sav-bar{height:8px;border-radius:4px;background:#e0ded8;overflow:hidden;margin-bottom:6px}
+.sav-fill{height:100%;border-radius:4px;background:#1D9E75;transition:width .4s}
+.sav-nums{display:flex;justify-content:space-between;font-size:12px;color:#666}
+.b-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:7px;margin-bottom:3px;background:#fff;border:0.5px solid #e0ded8;font-size:13px}
+.b-inc{font-weight:500;color:#1D9E75;min-width:72px;text-align:right}
+.b-exp{font-weight:500;color:#1a1a1a;min-width:72px;text-align:right}
+@media(max-width:480px){.stats{grid-template-columns:repeat(2,1fr)}.bud-cats{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="tabs">
+  <div class="tab active" onclick="sw('sched')">Schedule</div>
+  <div class="tab" onclick="sw('biz')">Business</div>
+  <div class="tab" onclick="sw('career')">Career</div>
+  <div class="tab" onclick="sw('budget')">Budget</div>
+</div>
+<div class="ai-bar">
+  <input type="text" id="ai-input" placeholder='Ask AI — "Add Greggs Mon 6 Apr 5:30am", "Log £45 groceries", "Mark SOP done"' onkeydown="if(event.key==='Enter')sendAI()">
+  <button id="ai-btn" onclick="sendAI()">Ask AI</button>
+</div>
+<div class="ai-reply" id="ai-reply"></div>
+<div class="hints">
+  <span class="hint" onclick="setHint('What are my high priority business tasks?')">High priority tasks</span>
+  <span class="hint" onclick="setHint('How much have I spent this month?')">Monthly spending</span>
+  <span class="hint" onclick="setHint('What free time do I have this week?')">Free time this week</span>
+  <span class="hint" onclick="setHint('Add a career task to update my LinkedIn')">Add LinkedIn task</span>
+</div>
+<div id="p-sched" class="panel active">
+  <div class="legend">
+    <div class="leg"><div class="ld" style="background:#FAEEDA;border:0.5px solid #BA7517"></div>Greggs</div>
+    <div class="leg"><div class="ld" style="background:#E6F1FB;border:0.5px solid #185FA5"></div>TK Maxx</div>
+    <div class="leg"><div class="ld" style="background:#FBEAF0;border:0.5px solid #993556"></div>Alisha</div>
+    <div class="leg"><div class="ld" style="background:#E1F5EE;border:0.5px solid #1D9E75"></div>Date</div>
+    <div class="leg"><div class="ld" style="background:#EEEDFE;border:0.5px solid #534AB7"></div>Task</div>
+    <div class="leg"><div class="ld" style="background:#F1EFE8;border:0.5px dashed #B4B2A9"></div>Free</div>
+  </div>
+  <div class="card">
+    <div class="add-row">
+      <input type="text" id="s-day" placeholder="Day (e.g. Mon 6 Apr)">
+      <input type="text" id="s-lbl" placeholder="Label">
+      <input type="text" id="s-time" placeholder="Time (optional)">
+      <select id="s-type"><option value="bl-greggs">Greggs</option><option value="bl-tkmaxx">TK Maxx</option><option value="bl-gf">Alisha</option><option value="bl-date">Date night</option><option value="bl-task">Task</option><option value="bl-free">Free</option><option value="bl-suggest">Suggested</option></select>
+      <button onclick="addBlock()">+ Add</button>
+    </div>
+  </div>
+  <div id="sched-out"></div>
+</div>
+<div id="p-biz" class="panel">
+  <div class="stats">
+    <div class="stat"><div class="stat-val" id="bz-t">0</div><div class="stat-lbl">Total tasks</div></div>
+    <div class="stat"><div class="stat-val" id="bz-ip">0</div><div class="stat-lbl">In progress</div></div>
+    <div class="stat"><div class="stat-val" id="bz-h">0</div><div class="stat-lbl">High priority</div></div>
+    <div class="stat"><div class="stat-val" id="bz-d">0</div><div class="stat-lbl">Done</div></div>
+  </div>
+  <div class="section-hd">Daily sales tracker</div>
+  <div class="card">
+    <div class="add-row">
+      <input type="date" id="sl-date" style="width:130px;flex:none">
+      <select id="sl-store" style="flex:1"><option>Nagpur 1</option><option>Nagpur 2</option><option>Nagpur 3</option><option>Nagpur 4</option><option>Nagpur 5</option><option>Nagpur 6</option><option>Mumbai 1</option><option>Mumbai 2</option><option>Mumbai 3</option><option>Mumbai 4</option><option>Mumbai 5</option><option>Dhule 1</option></select>
+      <input type="number" id="sl-amt" placeholder="₹ Sales" style="width:110px;flex:none">
+      <input type="text" id="sl-note" placeholder="Note" style="flex:1">
+      <button onclick="addSale()">+ Log</button>
+    </div>
+    <div id="sales-out"></div>
+  </div>
+  <div class="section-hd">Tasks</div>
+  <div class="card">
+    <div class="add-row">
+      <input type="text" id="bz-txt" placeholder="Task description" style="flex:2">
+      <select id="bz-st"><option value="todo">To do</option><option value="inprog">In progress</option><option value="done">Done</option></select>
+      <select id="bz-pr"><option value="high">High</option><option value="med">Medium</option><option value="low">Low</option></select>
+    </div>
+    <div class="add-row">
+      <input type="text" id="bz-cat" placeholder="Category (Staff, SOP, Finance...)">
+      <input type="text" id="bz-note" placeholder="Notes (optional)">
+      <input type="text" id="bz-date" placeholder="Date (optional)">
+      <button onclick="addBiz()">+ Add</button>
+    </div>
+  </div>
+  <div class="filters">
+    <select onchange="renderBiz()" id="bz-fs"><option value="all">All status</option><option value="todo">To do</option><option value="inprog">In progress</option><option value="done">Done</option></select>
+    <select onchange="renderBiz()" id="bz-fp"><option value="all">All priority</option><option value="high">High</option><option value="med">Medium</option><option value="low">Low</option></select>
+  </div>
+  <div id="biz-out"></div>
+</div>
+<div id="p-career" class="panel">
+  <div class="stats">
+    <div class="stat"><div class="stat-val" id="cr-t">0</div><div class="stat-lbl">Total tasks</div></div>
+    <div class="stat"><div class="stat-val" id="cr-a">0</div><div class="stat-lbl">Jobs applied</div></div>
+    <div class="stat"><div class="stat-val" id="cr-ip">0</div><div class="stat-lbl">In progress</div></div>
+    <div class="stat"><div class="stat-val" id="cr-d">0</div><div class="stat-lbl">Done</div></div>
+  </div>
+  <div class="card">
+    <div class="add-row">
+      <input type="text" id="cr-txt" placeholder="Task (e.g. Update LinkedIn, Apply to Next plc)" style="flex:2">
+      <select id="cr-st"><option value="todo">To do</option><option value="inprog">In progress</option><option value="done">Done</option></select>
+      <select id="cr-ty"><option value="cv">CV / profile</option><option value="apply">Job application</option><option value="prep">Interview prep</option><option value="network">Networking</option><option value="other">Other</option></select>
+    </div>
+    <div class="add-row">
+      <input type="text" id="cr-co" placeholder="Company or note">
+      <input type="text" id="cr-note" placeholder="Notes (optional)">
+      <input type="text" id="cr-date" placeholder="Date (optional)">
+      <button onclick="addCar()">+ Add</button>
+    </div>
+  </div>
+  <div id="career-out"></div>
+</div>
+<div id="p-budget" class="panel">
+  <div class="stats">
+    <div class="stat"><div class="stat-val" id="bg-inc">£0</div><div class="stat-lbl">Income</div></div>
+    <div class="stat"><div class="stat-val" id="bg-exp">£0</div><div class="stat-lbl">Spent</div></div>
+    <div class="stat"><div class="stat-val" id="bg-sav">£0</div><div class="stat-lbl">Saved</div></div>
+    <div class="stat"><div class="stat-val" id="bg-pct">0%</div><div class="stat-lbl" id="bg-status">On track</div></div>
+  </div>
+  <div class="sav-card">
+    <div class="sav-label">Monthly savings goal — £500</div>
+    <div class="sav-bar"><div class="sav-fill" id="sav-bar" style="width:0%"></div></div>
+    <div class="sav-nums"><span id="sav-curr">£0 saved</span><span>Goal: £500</span></div>
+  </div>
+  <div class="section-hd">By category</div>
+  <div class="bud-cats" id="bud-cats"></div>
+  <div class="section-hd">Log entry</div>
+  <div class="card">
+    <div class="add-row">
+      <input type="text" id="bg-desc" placeholder="Description" style="flex:2">
+      <input type="number" id="bg-amt" placeholder="£ Amount" step="0.01" style="width:100px;flex:none">
+      <select id="bg-ty"><option value="expense">Expense</option><option value="income">Income</option></select>
+    </div>
+    <div class="add-row">
+      <select id="bg-cat"><option value="rent">Rent</option><option value="groceries">Groceries</option><option value="travel">Travel</option><option value="date">Date with Alisha</option><option value="dineout">Dine out</option><option value="entertainment">Entertainment</option><option value="health">Health</option><option value="clothing">Clothing</option><option value="salary">Salary / wages</option><option value="other">Other</option></select>
+      <input type="date" id="bg-date">
+      <button onclick="addBudget()">+ Log</button>
+    </div>
+  </div>
+  <div class="section-hd">All entries</div>
+  <div id="budget-out"></div>
+</div>
+<script>
+let D={sched:[],biz:[],career:[],budget:[],sales:[]};
+try{const s=localStorage.getItem('harshal_v3');if(s)D=JSON.parse(s);}catch(e){}
+function save(){try{localStorage.setItem('harshal_v3',JSON.stringify(D));}catch(e){}}
+function setHint(t){document.getElementById('ai-input').value=t;document.getElementById('ai-input').focus();}
+function sw(t){const ids=['sched','biz','career','budget'];ids.forEach((id,i)=>{document.querySelectorAll('.tab')[i].classList.toggle('active',id===t);document.getElementById('p-'+id).style.display=id===t?'block':'none';});}
+['p-biz','p-career','p-budget'].forEach(id=>document.getElementById(id).style.display='none');
+const TL={todo:'To do',inprog:'In progress',done:'Done'};
+const PL={high:'High',med:'Med',low:'Low'};
+const CTL={cv:'CV',apply:'Application',prep:'Interview',network:'Networking',other:'Other'};
+const CATS={rent:'Rent',groceries:'Groceries',travel:'Travel',date:'Date / Alisha',dineout:'Dine out',entertainment:'Entertainment',health:'Health',clothing:'Clothing',salary:'Salary',other:'Other'};
+const CC={rent:'#378ADD',groceries:'#1D9E75',travel:'#BA7517',date:'#D4537E',dineout:'#D85A30',entertainment:'#7F77DD',health:'#639922',clothing:'#888780',salary:'#1D9E75',other:'#888780'};
+async function sendAI(){
+  const input=document.getElementById('ai-input'),btn=document.getElementById('ai-btn'),reply=document.getElementById('ai-reply'),msg=input.value.trim();
+  if(!msg)return;btn.disabled=true;btn.textContent='Thinking...';reply.className='ai-reply show';reply.textContent='...';
+  const ctx=`You are an AI assistant inside Harshal's personal dashboard. Harshal is 28, from India, living in London with girlfriend Alisha. He runs NKB Style Brands (13 CottonKing stores in Maharashtra, ~₹15Cr turnover). Works part-time at Greggs and TK Maxx in London doing his MBA. Goals: scale to 30+ stores, find full-time UK role, save money, become a millionaire.
+Current data - Schedule:${JSON.stringify(D.sched.slice(-20))} Business tasks:${JSON.stringify(D.biz.slice(-20))} Career:${JSON.stringify(D.career.slice(-20))} Budget:${JSON.stringify(D.budget.slice(-20))} Sales:${JSON.stringify(D.sales.slice(-10))}
+Respond conversationally (1-2 sentences), then if action needed on new line:
+ACTION_JSON:{"action":"add_schedule","day":"Mon 6 Apr","lbl":"Greggs","time":"5:30-11:30am","type":"bl-greggs"}
+ACTION_JSON:{"action":"add_biz","text":"Task","status":"todo","priority":"high","category":"SOP","note":"","date":""}
+ACTION_JSON:{"action":"add_career","text":"Task","status":"todo","type":"apply","company":"","note":"","date":""}
+ACTION_JSON:{"action":"add_budget","desc":"Groceries","amt":45,"type":"expense","cat":"groceries"}
+ACTION_JSON:{"action":"add_sale","store":"Nagpur 1","amt":25000,"note":""}
+ACTION_JSON:{"action":"mark_done","section":"biz","text_contains":"keyword"}
+ACTION_JSON:{"action":"show_tab","tab":"budget"}`;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:500,system:ctx,messages:[{role:'user',content:msg}]})});
+    const data=await res.json();
+    const text=data.content?.find(b=>b.type==='text')?.text||'Sorry, could not process that.';
+    const m=text.match(/ACTION_JSON:({.*?})/);
+    reply.textContent=text.replace(/ACTION_JSON:{.*?}/g,'').trim();
+    if(m){try{executeAction(JSON.parse(m[1]));}catch(e){}}
+  }catch(e){reply.textContent='Could not connect to AI. Add manually using the forms below.';}
+  btn.disabled=false;btn.textContent='Ask AI';input.value='';
+}
+function executeAction(a){
+  if(a.action==='add_schedule'){D.sched.push({id:Date.now(),day:a.day,lbl:a.lbl,time:a.time||'',type:a.type||'bl-free'});save();renderSched();sw('sched');}
+  else if(a.action==='add_biz'){D.biz.push({id:Date.now(),text:a.text,status:a.status||'todo',priority:a.priority||'med',category:a.category||'General',note:a.note||'',date:a.date||'',editing:false});save();renderBiz();sw('biz');}
+  else if(a.action==='add_career'){D.career.push({id:Date.now(),text:a.text,status:a.status||'todo',type:a.type||'other',company:a.company||'',note:a.note||'',date:a.date||'',editing:false});save();renderCar();sw('career');}
+  else if(a.action==='add_budget'){D.budget.push({id:Date.now(),desc:a.desc,amt:a.amt,type:a.type||'expense',cat:a.cat||'other',date:new Date().toISOString().slice(0,10)});save();renderBudget();sw('budget');}
+  else if(a.action==='add_sale'){D.sales.push({id:Date.now(),store:a.store,amt:a.amt,date:new Date().toISOString().slice(0,10),note:a.note||''});save();renderSales();sw('biz');}
+  else if(a.action==='mark_done'){const arr=a.section==='biz'?D.biz:D.career;const t=arr.find(t=>t.text.toLowerCase().includes(a.text_contains.toLowerCase()));if(t){t.status='done';save();a.section==='biz'?renderBiz():renderCar();}}
+  else if(a.action==='show_tab'){sw(a.tab);}
+}
+function addBlock(){const day=document.getElementById('s-day').value.trim(),lbl=document.getElementById('s-lbl').value.trim(),time=document.getElementById('s-time').value.trim(),type=document.getElementById('s-type').value;if(!day||!lbl)return;D.sched.push({id:Date.now(),day,lbl,time,type});save();renderSched();['s-day','s-lbl','s-time'].forEach(id=>document.getElementById(id).value='');}
+function delBlock(id){D.sched=D.sched.filter(b=>b.id!==id);save();renderSched();}
+let dragId=null;
+function renderSched(){const grouped={};D.sched.forEach(b=>{if(!grouped[b.day])grouped[b.day]=[];grouped[b.day].push(b);});const el=document.getElementById('sched-out');if(!Object.keys(grouped).length){el.innerHTML='<div class="empty">No blocks yet — type in AI bar or add manually above</div>';return;}el.innerHTML=Object.keys(grouped).map(day=>`<div class="day-card"><div class="day-name">${day}</div><div class="sched-blocks drop-zone" data-day="${day}" ondragover="ev(event)" ondrop="drop(event,'${day}')" ondragleave="this.classList.remove('drag-over')">${grouped[day].map(b=>`<span class="sblock ${b.type}" draggable="true" ondragstart="dragId=${b.id};this.style.opacity='.5'" ondragend="this.style.opacity='1'" ondblclick="editBlock(${b.id})">${b.lbl}${b.time?`<span class="bt">${b.time}</span>`:''}<span class="bx" onclick="delBlock(${b.id})">×</span></span>`).join('')}</div></div>`).join('');}
+function ev(e){e.preventDefault();e.currentTarget.classList.add('drag-over');}
+function drop(e,day){e.preventDefault();e.currentTarget.classList.remove('drag-over');if(!dragId)return;const b=D.sched.find(b=>b.id===dragId);if(b){b.day=day;save();renderSched();}dragId=null;}
+function editBlock(id){const b=D.sched.find(b=>b.id===id);if(!b)return;const lbl=prompt('Edit label:',b.lbl);if(lbl!==null&&lbl.trim())b.lbl=lbl.trim();const time=prompt('Edit time:',b.time||'');if(time!==null)b.time=time.trim();save();renderSched();}
+function addBiz(){const text=document.getElementById('bz-txt').value.trim();if(!text)return;D.biz.push({id:Date.now(),text,status:document.getElementById('bz-st').value,priority:document.getElementById('bz-pr').value,category:document.getElementById('bz-cat').value.trim()||'General',note:document.getElementById('bz-note').value.trim(),date:document.getElementById('bz-date').value.trim(),editing:false});save();renderBiz();['bz-txt','bz-cat','bz-note','bz-date'].forEach(id=>document.getElementById(id).value='');}
+function setBizSt(id,v){const t=D.biz.find(t=>t.id===id);if(t){t.status=v;save();renderBiz();}}
+function delBiz(id){D.biz=D.biz.filter(t=>t.id!==id);save();renderBiz();}
+function toggleEdit(id){const t=D.biz.find(t=>t.id===id);if(t){t.editing=!t.editing;save();renderBiz();}}
+function saveBizEdit(id){const t=D.biz.find(t=>t.id===id);if(!t)return;t.text=document.getElementById('be-txt-'+id).value.trim()||t.text;t.note=document.getElementById('be-note-'+id).value.trim();t.category=document.getElementById('be-cat-'+id).value.trim()||t.category;t.date=document.getElementById('be-date-'+id).value.trim();t.priority=document.getElementById('be-pr-'+id).value;t.status=document.getElementById('be-st-'+id).value;t.editing=false;save();renderBiz();}
+function renderBiz(){const fs=document.getElementById('bz-fs').value,fp=document.getElementById('bz-fp').value;const tasks=D.biz.filter(t=>(fs==='all'||t.status===fs)&&(fp==='all'||t.priority===fp));document.getElementById('bz-t').textContent=D.biz.length;document.getElementById('bz-ip').textContent=D.biz.filter(t=>t.status==='inprog').length;document.getElementById('bz-h').textContent=D.biz.filter(t=>t.priority==='high').length;document.getElementById('bz-d').textContent=D.biz.filter(t=>t.status==='done').length;const el=document.getElementById('biz-out');if(!tasks.length){el.innerHTML='<div class="empty">No tasks yet</div>';return;}el.innerHTML=tasks.map(t=>`<div class="task-item ${t.editing?'editing':''}"><input type="checkbox" class="chk" ${t.status==='done'?'checked':''} onchange="setBizSt(${t.id},this.checked?'done':'todo')"><div class="task-body"><div class="task-text ${t.status==='done'?'done':''}">${t.text}</div>${t.note?`<div class="task-note">${t.note}</div>`:''}<div class="task-meta"><span class="badge b-${t.status==='todo'?'todo':t.status==='inprog'?'inprog':'done'}">${TL[t.status]}</span><span class="badge b-${t.priority}">${PL[t.priority]}</span><span class="badge b-cat">${t.category}</span>${t.date?`<span style="font-size:10px;color:#999">${t.date}</span>`:''}</div><div class="edit-panel ${t.editing?'open':''}"><input id="be-txt-${t.id}" value="${t.text}" placeholder="Task"><textarea id="be-note-${t.id}" placeholder="Notes">${t.note||''}</textarea><div style="display:flex;gap:5px;margin-bottom:5px"><input id="be-cat-${t.id}" value="${t.category}" placeholder="Category" style="flex:1"><input id="be-date-${t.id}" value="${t.date||''}" placeholder="Date" style="flex:1"></div><div style="display:flex;gap:5px;margin-bottom:5px"><select id="be-st-${t.id}" style="flex:1"><option value="todo" ${t.status==='todo'?'selected':''}>To do</option><option value="inprog" ${t.status==='inprog'?'selected':''}>In progress</option><option value="done" ${t.status==='done'?'selected':''}>Done</option></select><select id="be-pr-${t.id}" style="flex:1"><option value="high" ${t.priority==='high'?'selected':''}>High</option><option value="med" ${t.priority==='med'?'selected':''}>Medium</option><option value="low" ${t.priority==='low'?'selected':''}>Low</option></select></div><div class="edit-actions"><button onclick="toggleEdit(${t.id})">Cancel</button><button class="save" onclick="saveBizEdit(${t.id})">Save</button></div></div></div><div class="task-actions"><button class="del-btn" onclick="toggleEdit(${t.id})">✎</button><button class="del-btn" onclick="delBiz(${t.id})">✕</button></div></div>`).join('');}
+function addCar(){const text=document.getElementById('cr-txt').value.trim();if(!text)return;D.career.push({id:Date.now(),text,status:document.getElementById('cr-st').value,type:document.getElementById('cr-ty').value,company:document.getElementById('cr-co').value.trim(),note:document.getElementById('cr-note').value.trim(),date:document.getElementById('cr-date').value.trim(),editing:false});save();renderCar();['cr-txt','cr-co','cr-note','cr-date'].forEach(id=>document.getElementById(id).value='');}
+function setCarSt(id,v){const t=D.career.find(t=>t.id===id);if(t){t.status=v;save();renderCar();}}
+function delCar(id){D.career=D.career.filter(t=>t.id!==id);save();renderCar();}
+function toggleCarEdit(id){const t=D.career.find(t=>t.id===id);if(t){t.editing=!t.editing;save();renderCar();}}
+function saveCarEdit(id){const t=D.career.find(t=>t.id===id);if(!t)return;t.text=document.getElementById('ce-txt-'+id).value.trim()||t.text;t.note=document.getElementById('ce-note-'+id).value.trim();t.company=document.getElementById('ce-co-'+id).value.trim();t.date=document.getElementById('ce-date-'+id).value.trim();t.status=document.getElementById('ce-st-'+id).value;t.type=document.getElementById('ce-ty-'+id).value;t.editing=false;save();renderCar();}
+function renderCar(){document.getElementById('cr-t').textContent=D.career.length;document.getElementById('cr-a').textContent=D.career.filter(t=>t.type==='apply').length;document.getElementById('cr-ip').textContent=D.career.filter(t=>t.status==='inprog').length;document.getElementById('cr-d').textContent=D.career.filter(t=>t.status==='done').length;const el=document.getElementById('career-out');if(!D.career.length){el.innerHTML='<div class="empty">No tasks yet</div>';return;}el.innerHTML=D.career.map(t=>`<div class="task-item ${t.editing?'editing':''}"><input type="checkbox" class="chk" ${t.status==='done'?'checked':''} onchange="setCarSt(${t.id},this.checked?'done':'todo')"><div class="task-body"><div class="task-text ${t.status==='done'?'done':''}">${t.text}${t.company?` <span style="color:#999;font-size:12px">— ${t.company}</span>`:''}</div>${t.note?`<div class="task-note">${t.note}</div>`:''}<div class="task-meta"><span class="badge b-${t.status==='todo'?'todo':t.status==='inprog'?'inprog':'done'}">${TL[t.status]}</span><span class="badge b-career">${CTL[t.type]}</span>${t.date?`<span style="font-size:10px;color:#999">${t.date}</span>`:''}</div><div class="edit-panel ${t.editing?'open':''}"><input id="ce-txt-${t.id}" value="${t.text}" placeholder="Task"><textarea id="ce-note-${t.id}" placeholder="Notes">${t.note||''}</textarea><div style="display:flex;gap:5px;margin-bottom:5px"><input id="ce-co-${t.id}" value="${t.company||''}" placeholder="Company" style="flex:1"><input id="ce-date-${t.id}" value="${t.date||''}" placeholder="Date" style="flex:1"></div><div style="display:flex;gap:5px;margin-bottom:5px"><select id="ce-st-${t.id}" style="flex:1"><option value="todo" ${t.status==='todo'?'selected':''}>To do</option><option value="inprog" ${t.status==='inprog'?'selected':''}>In progress</option><option value="done" ${t.status==='done'?'selected':''}>Done</option></select><select id="ce-ty-${t.id}" style="flex:1"><option value="cv" ${t.type==='cv'?'selected':''}>CV</option><option value="apply" ${t.type==='apply'?'selected':''}>Application</option><option value="prep" ${t.type==='prep'?'selected':''}>Interview</option><option value="network" ${t.type==='network'?'selected':''}>Networking</option><option value="other" ${t.type==='other'?'selected':''}>Other</option></select></div><div class="edit-actions"><button onclick="toggleCarEdit(${t.id})">Cancel</button><button class="save" onclick="saveCarEdit(${t.id})">Save</button></div></div></div><div class="task-actions"><button class="del-btn" onclick="toggleCarEdit(${t.id})">✎</button><button class="del-btn" onclick="delCar(${t.id})">✕</button></div></div>`).join('');}
+function addSale(){const store=document.getElementById('sl-store').value,amt=parseFloat(document.getElementById('sl-amt').value);if(!store||isNaN(amt))return;D.sales.push({id:Date.now(),store,amt,date:document.getElementById('sl-date').value||new Date().toISOString().slice(0,10),note:document.getElementById('sl-note').value.trim()});save();renderSales();document.getElementById('sl-amt').value='';document.getElementById('sl-note').value='';}
+function delSale(id){D.sales=D.sales.filter(s=>s.id!==id);save();renderSales();}
+function renderSales(){const el=document.getElementById('sales-out');if(!D.sales.length){el.innerHTML='<div style="font-size:12px;color:#aaa;padding:8px 0">No sales logged yet</div>';return;}el.innerHTML='<div style="margin-top:8px;display:flex;flex-direction:column;gap:3px">'+[...D.sales].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10).map(s=>`<div style="display:flex;align-items:center;gap:8px;font-size:12px;padding:5px 8px;background:#f9f9f7;border-radius:6px;border:0.5px solid #e0ded8"><span style="color:#aaa;min-width:84px">${s.date}</span><span style="flex:1;font-weight:500">${s.store}</span><span style="color:#1D9E75;font-weight:500">₹${s.amt.toLocaleString('en-IN')}</span>${s.note?`<span style="color:#aaa">${s.note}</span>`:''}<button class="del-btn" onclick="delSale(${s.id})">✕</button></div>`).join('')+'</div>';}
+function addBudget(){const desc=document.getElementById('bg-desc').value.trim(),amt=parseFloat(document.getElementById('bg-amt').value);if(!desc||isNaN(amt)||amt<=0)return;D.budget.push({id:Date.now(),desc,amt,type:document.getElementById('bg-ty').value,cat:document.getElementById('bg-cat').value,date:document.getElementById('bg-date').value||new Date().toISOString().slice(0,10)});save();renderBudget();document.getElementById('bg-desc').value='';document.getElementById('bg-amt').value='';}
+function delBudget(id){D.budget=D.budget.filter(b=>b.id!==id);save();renderBudget();}
+function renderBudget(){const now=new Date();const m=D.budget.filter(b=>{const d=new Date(b.date);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();});const inc=m.filter(b=>b.type==='income').reduce((s,b)=>s+b.amt,0);const exp=m.filter(b=>b.type==='expense').reduce((s,b)=>s+b.amt,0);const sav=Math.max(0,inc-exp),pct=inc>0?Math.min(100,Math.round(exp/inc*100)):0;document.getElementById('bg-inc').textContent='£'+Math.round(inc);document.getElementById('bg-exp').textContent='£'+Math.round(exp);document.getElementById('bg-sav').textContent='£'+Math.round(sav);document.getElementById('bg-pct').textContent=pct+'%';document.getElementById('bg-status').textContent=pct>80?'Overspending':pct>60?'Watch it':'On track';document.getElementById('sav-curr').textContent='£'+Math.round(sav)+' saved';document.getElementById('sav-bar').style.width=Math.min(100,Math.round(sav/500*100))+'%';const ct={};m.filter(b=>b.type==='expense').forEach(b=>{ct[b.cat]=(ct[b.cat]||0)+b.amt;});const mx=Math.max(1,...Object.values(ct));document.getElementById('bud-cats').innerHTML=['rent','groceries','travel','date','dineout','entertainment','clothing','health','other'].map(cat=>{const a=ct[cat]||0;return `<div class="bud-cat-card"><div class="bud-cat-name">${CATS[cat]}</div><div class="bud-cat-amt">£${Math.round(a)}</div><div class="bud-cat-bar"><div class="bud-cat-fill" style="width:${Math.round(a/mx*100)}%;background:${CC[cat]}"></div></div></div>`;}).join('');const el=document.getElementById('budget-out');if(!m.length){el.innerHTML='<div class="empty">No entries yet</div>';return;}el.innerHTML=[...m].sort((a,b)=>b.date.localeCompare(a.date)).map(b=>`<div class="b-row"><div style="font-size:11px;color:#aaa;min-width:80px">${b.date}</div><div style="flex:1">${b.desc}</div><div style="font-size:11px;color:#aaa;min-width:80px">${CATS[b.cat]||b.cat}</div><div class="${b.type==='income'?'b-inc':'b-exp'}">${b.type==='income'?'+':'−'}£${b.amt.toFixed(2)}</div><button class="del-btn" onclick="delBudget(${b.id})">✕</button></div>`).join('');}
+document.getElementById('sl-date').value=new Date().toISOString().slice(0,10);
+document.getElementById('bg-date').value=new Date().toISOString().slice(0,10);
+if(D.biz.length===0){D.biz.push({id:Date.now(),text:'Finalise in-charge (store manager) SOP',status:'todo',priority:'high',category:'SOP',note:'Focus on store manager responsibilities first',date:'Sun 12 Apr',editing:false});save();}
+renderSched();renderBiz();renderCar();renderBudget();renderSales();
+</script>
+</body>
+</html>
